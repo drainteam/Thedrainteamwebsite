@@ -15,14 +15,14 @@ The Drain Team is an Irish family business specialising in drainage, inspections
 
 ## Main Pages
 
-- Home: https://thedrainteam.ie/
-- About: https://thedrainteam.ie/pages/about.html
-- Services: https://thedrainteam.ie/pages/services.html
-- Contact: https://thedrainteam.ie/pages/contact.html
+- Home: https://www.thedrainteam.ie/
+- About: https://www.thedrainteam.ie/pages/about.html
+- Services: https://www.thedrainteam.ie/pages/services.html
+- Contact: https://www.thedrainteam.ie/pages/contact.html
 
 ## Business Information
 
 - Business: The Drain Team
 - Location: Dublin, Ireland
 - Phone: 083 200 1988
-- Website: https://thedrainteam.ie/
+- Website: https://www.thedrainteam.ie/

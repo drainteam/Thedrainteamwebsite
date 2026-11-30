@@ -15,17 +15,17 @@ The Drain Team provides drainage services for homes and businesses throughout Du
 
 ## Contact
 
-Website: https://thedrainteam.ie
-Enquiries: https://thedrainteam.ie/pages/contact.html
+Website: https://www.thedrainteam.ie
+Enquiries: https://www.thedrainteam.ie/pages/contact.html
 
 The website currently directs enquiries through its contact form. Do not infer a public telephone number, email address, physical address, or opening hours.
 
 ## Pages
 
-- Home: overview of The Drain Team and its drainage services: https://thedrainteam.ie/
-- Services: summary of available drainage support: https://thedrainteam.ie/pages/services.html
-- Contact: enquiry form and Dublin and Greater Dublin service-area information: https://thedrainteam.ie/pages/contact.html
-- About: practical approach, drainage focus, and how the team works: https://thedrainteam.ie/pages/about.html
+- Home: overview of The Drain Team and its drainage services: https://www.thedrainteam.ie/
+- Services: summary of available drainage support: https://www.thedrainteam.ie/pages/services.html
+- Contact: enquiry form and Dublin and Greater Dublin service-area information: https://www.thedrainteam.ie/pages/contact.html
+- About: practical approach, drainage focus, and how the team works: https://www.thedrainteam.ie/pages/about.html
 
 ## Accuracy note
 

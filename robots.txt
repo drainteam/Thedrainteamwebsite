@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://thedrainteam.ie/sitemap.xml
+Sitemap: https://www.thedrainteam.ie/sitemap.xml
