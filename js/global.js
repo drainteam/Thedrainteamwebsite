@@ -397,6 +397,7 @@
       var previousButton = section.querySelector('[data-google-reviews-previous]');
       var nextButton = section.querySelector('[data-google-reviews-next]');
       var googleLink = section.querySelector('[data-google-reviews-link]');
+      var reviewsSummary = section.querySelector('[data-google-reviews-summary]');
       if (!slider || !list || !previousButton || !nextButton || !googleLink) return;
 
       var temporaryReviews = [
@@ -497,7 +498,22 @@
 
           var header = document.createElement('div');
           header.className = 'google-review-card__header';
-          addTextElement(header, 'span', 'google-review-card__avatar', review.initial || review.name.charAt(0));
+          var avatar = addTextElement(header, 'span', 'google-review-card__avatar', review.initial || review.name.charAt(0));
+          if (review.photo) {
+            try {
+              var photoUrl = new URL(review.photo);
+              if (photoUrl.protocol === 'https:') {
+                avatar.textContent = '';
+                var avatarImage = document.createElement('img');
+                avatarImage.className = 'google-review-card__avatar-image';
+                avatarImage.src = photoUrl.href;
+                avatarImage.alt = '';
+                avatarImage.loading = 'lazy';
+                avatarImage.referrerPolicy = 'no-referrer';
+                avatar.appendChild(avatarImage);
+              }
+            } catch (error) { /* Keep the initial avatar. */ }
+          }
           var identity = document.createElement('div');
           identity.className = 'google-review-card__identity';
           addTextElement(identity, 'p', 'google-review-card__author', review.name);
@@ -586,24 +602,38 @@
           return response.json();
         })
         .then(function (data) {
-          if (!data || data.ok !== true || !Array.isArray(data.reviews) || !data.reviews.length) return;
+          if (!data || !Array.isArray(data.reviews) || !data.reviews.length) return;
 
           var liveReviews = data.reviews.map(function (review) {
-            var name = review.authorName || 'Google customer';
+            var name = review.name || 'Google customer';
             var rating = Number(review.rating);
             return {
               name: name,
               rating: Number.isFinite(rating) ? rating : 5,
-              date: review.relativeTimeDescription || '',
+              date: review.relativeTime || '',
               text: review.text || '',
-              initial: name.charAt(0).toUpperCase()
+              initial: name.charAt(0).toUpperCase(),
+              photo: review.photo || '',
+              googleMapsUri: review.googleMapsUri || ''
             };
           });
           renderReviewSlider(liveReviews);
 
-          if (data.googleMapsUrl) {
+          var liveRating = Number(data.rating);
+          var liveReviewCount = Number(data.userRatingCount);
+          if (reviewsSummary && Number.isFinite(liveRating) && Number.isFinite(liveReviewCount)) {
+            reviewsSummary.textContent = 'Google Reviews · ' + liveRating.toFixed(1) + ' (' +
+              liveReviewCount.toLocaleString() + (liveReviewCount === 1 ? ' review)' : ' reviews)');
+            section.querySelector('.google-reviews-summary').setAttribute(
+              'aria-label',
+              'Google Reviews, ' + liveRating.toFixed(1) + ' out of 5 from ' + liveReviewCount + ' reviews'
+            );
+          }
+
+          var googleMapsReview = liveReviews.find(function (review) { return review.googleMapsUri; });
+          if (googleMapsReview) {
             try {
-              var mapsUrl = new URL(data.googleMapsUrl);
+              var mapsUrl = new URL(googleMapsReview.googleMapsUri);
               if (mapsUrl.protocol === 'https:') {
                 googleLink.href = mapsUrl.href;
                 googleLink.hidden = false;

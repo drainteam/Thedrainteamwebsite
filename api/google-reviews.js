@@ -1,13 +1,50 @@
 'use strict';
 
-module.exports = async function handler(request, response) {
-  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+var DEFAULT_CACHE_SECONDS = 432000;
+var EXCLUDED_AUTHOR_NAME = 'Neex Creative';
 
-  var requestedCacheSeconds = Number.parseInt(process.env.GOOGLE_REVIEWS_CACHE_SECONDS, 10);
-  var cacheSeconds = Number.isFinite(requestedCacheSeconds)
-    ? Math.max(60, Math.min(requestedCacheSeconds, 86400))
-    : 3600;
-  response.setHeader('Cache-Control', 's-maxage=' + cacheSeconds + ', stale-while-revalidate=86400');
+function getCacheSeconds(value) {
+  var parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CACHE_SECONDS;
+}
+
+function getLocalizedText(value) {
+  return value && typeof value.text === 'string' ? value.text : '';
+}
+
+function mapReview(review) {
+  var author = review && review.authorAttribution ? review.authorAttribution : {};
+
+  return {
+    name: typeof author.displayName === 'string' ? author.displayName : '',
+    photo: typeof author.photoUri === 'string' ? author.photoUri : '',
+    rating: review && typeof review.rating === 'number' ? review.rating : null,
+    text: getLocalizedText(review && review.text),
+    relativeTime: review && typeof review.relativePublishTimeDescription === 'string'
+      ? review.relativePublishTimeDescription
+      : '',
+    googleMapsUri: review && typeof review.googleMapsUri === 'string' ? review.googleMapsUri : ''
+  };
+}
+
+function mapPlace(place) {
+  var reviews = Array.isArray(place && place.reviews) ? place.reviews : [];
+
+  return {
+    businessName: getLocalizedText(place && place.displayName),
+    rating: place && typeof place.rating === 'number' ? place.rating : null,
+    userRatingCount: place && Number.isFinite(place.userRatingCount) ? place.userRatingCount : null,
+    reviews: reviews
+      .filter(function (review) {
+        return !review || !review.authorAttribution ||
+          review.authorAttribution.displayName !== EXCLUDED_AUTHOR_NAME;
+      })
+      .map(mapReview)
+  };
+}
+
+async function handler(request, response) {
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   if (request.method && request.method !== 'GET') {
     response.setHeader('Allow', 'GET');
@@ -18,11 +55,8 @@ module.exports = async function handler(request, response) {
   var placeId = process.env.GOOGLE_PLACE_ID;
 
   if (!apiKey || !placeId) {
-    return response.status(200).json({
-      ok: false,
-      configured: false,
-      message: 'Google Reviews are not connected yet.'
-    });
+    response.setHeader('Cache-Control', 'no-store');
+    return response.status(503).json({ error: 'Google Reviews are unavailable.' });
   }
 
   try {
@@ -30,43 +64,28 @@ module.exports = async function handler(request, response) {
     var googleResponse = await fetch(endpoint, {
       headers: {
         'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'displayName,rating,userRatingCount,googleMapsUri,reviews'
+        'X-Goog-FieldMask': 'displayName,rating,userRatingCount,reviews'
       }
     });
 
     if (!googleResponse.ok) {
-      return response.status(502).json({
-        ok: false,
-        configured: true,
-        message: 'Google Reviews could not be loaded right now.'
-      });
+      response.setHeader('Cache-Control', 'no-store');
+      return response.status(502).json({ error: 'Google Reviews are unavailable.' });
     }
 
-    var place = await googleResponse.json();
-    var reviews = Array.isArray(place.reviews) ? place.reviews.slice(0, 3).map(function (review) {
-      var author = review.authorAttribution || {};
-      return {
-        authorName: author.displayName || '',
-        rating: typeof review.rating === 'number' ? review.rating : null,
-        text: review.text && review.text.text ? review.text.text : '',
-        relativeTimeDescription: review.relativePublishTimeDescription || ''
-      };
-    }) : [];
-
-    return response.status(200).json({
-      ok: true,
-      configured: true,
-      businessName: place.displayName && place.displayName.text ? place.displayName.text : '',
-      rating: typeof place.rating === 'number' ? place.rating : null,
-      reviewCount: Number.isFinite(place.userRatingCount) ? place.userRatingCount : null,
-      googleMapsUrl: place.googleMapsUri || '',
-      reviews: reviews
-    });
+    var payload = mapPlace(await googleResponse.json());
+    var cacheSeconds = getCacheSeconds(process.env.GOOGLE_REVIEWS_CACHE_SECONDS);
+    response.setHeader(
+      'Cache-Control',
+      'public, s-maxage=' + cacheSeconds + ', stale-while-revalidate=' + cacheSeconds
+    );
+    return response.status(200).json(payload);
   } catch (error) {
-    return response.status(502).json({
-      ok: false,
-      configured: true,
-      message: 'Google Reviews could not be loaded right now.'
-    });
+    response.setHeader('Cache-Control', 'no-store');
+    return response.status(502).json({ error: 'Google Reviews are unavailable.' });
   }
-};
+}
+
+module.exports = handler;
+module.exports.mapPlace = mapPlace;
+module.exports.getCacheSeconds = getCacheSeconds;
